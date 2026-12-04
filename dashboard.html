@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar Produk Terlaris — Shopee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Archivo+Black&family=Bricolage+Grotesque:wght@500;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#30343b;--bg2:#212429;--surface:#383d46;--field:#262a30;--ink:#eceff3;--mute:#a1aab5;--accent:#4fd6c8;--soft:rgba(79,214,200,.16);--rose:rgba(255,77,126,.18);--rosetx:#ff93b0;--up:#4cd08a;--warn:#f59e5b;--hover:#434954;--edge:#0d0e11;--pink:#ff4d7e;--teal:#19b5a5;--yellow:#ffcf33;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 15px/1.5 Figtree,"Segoe UI",system-ui,sans-serif;background:radial-gradient(1100px 560px at 12% -10%,#40454e,transparent 62%),linear-gradient(180deg,var(--bg1),var(--bg2)) fixed}
+main{max-width:1100px;margin:0 auto;padding:36px 16px 64px}
+
+/* header */
+h1{margin:0 0 6px;font:800 clamp(2.2rem,6.5vw,3.8rem)/1.02 "Bricolage Grotesque",Figtree,sans-serif;letter-spacing:-.025em;color:#f4f6f8;
+ text-shadow:1px 1px 0 #1b8a80,2px 2px 0 #1b8a80,3px 3px 0 #15756c,4px 4px 0 #15756c,5px 5px 0 #0f6059,6px 6px 0 #0f6059,8px 14px 18px rgba(0,0,0,.55)}
+.sub{color:var(--mute);margin:18px 0 28px;max-width:52ch}
+
+/* panel */
+.panel{background:var(--surface);border-radius:20px;padding:18px 20px;margin-bottom:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 1px 1px rgba(0,0,0,.35),0 4px 8px rgba(0,0,0,.28),0 14px 28px rgba(0,0,0,.32)}
+.status{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:.92rem}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--up);box-shadow:0 0 0 4px rgba(76,208,138,.2);margin-right:10px;vertical-align:-1px}
+.dot.off{background:var(--warn);box-shadow:0 0 0 4px rgba(245,158,91,.2)}
+.err{color:var(--warn);margin-top:8px;font-size:.88rem;overflow-wrap:anywhere}
+a{color:var(--accent);font-weight:600}
+
+/* filter */
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:30px}
+input[type=text],select{font:inherit;color:var(--ink);background:var(--field);border:0;border-radius:999px;padding:11px 18px;box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.08)}
+input[type=text]{flex:1;min-width:240px}
+input[type=checkbox]{accent-color:var(--teal);width:18px;height:18px;vertical-align:-3px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* kartu top 3 (tampilan sama, garis dan bayangan dibuat sedikit lebih gelap agar tetap terlihat di latar gelap) */
+.ext{box-shadow:1px 1px 0 var(--edge),2px 2px 0 var(--edge),3px 3px 0 var(--edge),4px 4px 0 var(--edge),5px 5px 0 var(--edge),6px 6px 0 var(--edge),7px 7px 0 var(--edge),8px 8px 0 var(--edge)}
+.podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;margin-bottom:34px;perspective:900px}
+.card{position:relative;display:block;text-decoration:none;border:2px solid var(--edge);border-radius:14px;padding:16px 16px 14px;background:var(--c);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s ease-out;color:#1a1d23;font-weight:400}
+.card .rk{font:400 3.2rem/1 "Archivo Black",Impact,sans-serif;margin:0}
+.card .nm{font:800 1rem/1.5 Archivo,"Segoe UI",sans-serif;margin:6px 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:3em}
+.card .big{display:inline-block;background:#fff;border:2px solid var(--edge);border-radius:8px;padding:2px 10px;font:400 1.25rem/1.5 "Archivo Black",Impact,sans-serif;box-shadow:3px 3px 0 var(--edge)}
+.card .sm{margin-top:10px;font:600 .88rem/1.5 Archivo,"Segoe UI",sans-serif}
+
+/* tabel: baris melayang */
+h2{margin:0 0 4px;font:800 1.35rem/1.2 "Bricolage Grotesque",Figtree,sans-serif}
+.scroll{overflow-x:auto;padding:0 4px 14px}
+table{width:100%;border-collapse:separate;border-spacing:0 10px;min-width:700px}
+th{text-align:left;color:var(--mute);font-weight:600;font-size:.85rem;padding:0 14px}
+td{padding:13px 14px;background:var(--bg1);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 12px -8px rgba(0,0,0,.7);transition:transform .15s,box-shadow .15s,background .15s}
+td:first-child{border-radius:14px 0 0 14px;color:var(--mute);font-weight:700}
+td:last-child{border-radius:0 14px 14px 0}
+tr:hover td{transform:translateY(-3px);background:var(--hover);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 16px -10px rgba(0,0,0,.8)}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+th.num{text-align:right}
+.tag{display:inline-block;padding:2px 11px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:.82rem;font-weight:700}
+.tag.f{background:var(--rose);color:var(--rosetx)}
+.up{color:var(--up)}
+.mute{color:var(--mute);font-weight:400}
+@media (prefers-reduced-motion:reduce){.card,td{transition:none}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Radar produk terlaris</h1>
+<p class="sub">Produk Shopee Indonesia dari scraper lokal, disaring dengan kata kunci 3D printing.</p>
+
+<div class="panel">
+ <div class="status"><span><span class="dot off" id="dot"></span><span id="st">Menghubungkan…</span></span>
+  <span class="mute" id="meta"></span><a href="/api/raw" target="_blank" rel="noopener">Lihat data mentah</a></div>
+ <div class="err" id="err"></div>
+</div>
+
+<div class="bar">
+ <input type="text" id="kw" aria-label="Kata kunci" value="3d print, holder, stand, gantungan, keychain, miniatur, figure, organizer, pot, vas, lampu, cetakan, custom, name tag, hanger, rak, case">
+ <select id="src" aria-label="Sumber"><option value="all">Semua sumber</option><option value="trending">Trending</option><option value="flash">Flash sale</option></select>
+ <label><input type="checkbox" id="only" checked> Hanya yang cocok kata kunci</label>
+</div>
+
+<div class="podium" id="podium"></div>
+
+<div class="panel">
+ <h2>Semua produk <span class="mute" id="count"></span></h2>
+ <div class="scroll"><table>
+  <thead><tr><th>#</th><th>Produk</th><th>Sumber</th><th class="num">Harga</th><th class="num">Terjual</th><th class="num">Selisih</th><th class="num">Rating</th></tr></thead>
+  <tbody id="rows"></tbody>
+ </table></div>
+</div>
+
+</main>
+<script>
+var D={items:[],updated:null,interval:120,errors:[]};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function rp(n){return n==null?'–':'Rp'+Math.round(n).toLocaleString('id-ID')}
+
+function load(){
+ fetch('/api/data').then(function(r){return r.json()}).then(function(d){D=d;draw()})
+ .catch(function(){document.getElementById('st').textContent='Server dashboard tidak terhubung';document.getElementById('dot').className='dot off'});
+}
+function draw(){
+ var kws=document.getElementById('kw').value.toLowerCase().split(',').map(function(s){return s.trim()}).filter(Boolean);
+ var src=document.getElementById('src').value,only=document.getElementById('only').checked;
+ var list=D.items.filter(function(i){
+  if(src!=='all'&&i.src!==src)return false;
+  return !only||kws.some(function(k){return i.name.toLowerCase().indexOf(k)>-1})});
+ list.sort(function(a,b){return (b.delta||0)-(a.delta||0)||(b.sold||0)-(a.sold||0)});
+ var ok=D.updated&&D.items.length;
+ document.getElementById('dot').className='dot'+(ok?'':' off');
+ document.getElementById('st').textContent=ok?'Terhubung, '+D.items.length+' produk dari scraper':'Belum ada data dari scraper';
+ document.getElementById('meta').textContent=D.updated?'Diperbarui '+new Date(D.updated*1000).toLocaleTimeString('id-ID')+', tiap '+D.interval+' detik':'';
+ document.getElementById('err').textContent=D.errors.length?D.errors.join(' | ')+' — pastikan scraper berjalan (python run.py) di port 8000.':'';
+ document.getElementById('count').textContent='('+list.length+' tampil)';
+
+ var cols=['var(--yellow)','var(--teal)','var(--pink)'],p='';
+ list.slice(0,3).forEach(function(i,n){
+  p+='<a class="card ext" style="--c:'+cols[n]+'" '+(i.link?'href="'+esc(i.link)+'" target="_blank" rel="noopener"':'')+'>'+
+   '<p class="rk">'+(n+1)+'</p><div class="nm">'+esc(i.name)+'</div>'+
+   '<span class="big">'+(i.sold==null?'–':i.sold.toLocaleString('id-ID'))+' terjual</span>'+
+   '<div class="sm">'+rp(i.price)+(i.delta>0?', naik +'+i.delta:'')+'</div></a>'});
+ document.getElementById('podium').innerHTML=p;
+
+ var h='';
+ list.slice(0,60).forEach(function(i,n){
+  h+='<tr><td>'+(n+1)+'</td><td>'+(i.link?'<a href="'+esc(i.link)+'" target="_blank" rel="noopener">'+esc(i.name)+'</a>':esc(i.name))+'</td>'+
+  '<td><span class="tag'+(i.src==='flash'?' f':'')+'">'+(i.src==='flash'?'Flash sale':'Trending')+'</span></td><td class="num">'+rp(i.price)+'</td>'+
+  '<td class="num">'+(i.sold==null?'–':i.sold.toLocaleString('id-ID'))+'</td>'+
+  '<td class="num '+(i.delta>0?'up':'mute')+'">'+(i.delta==null?'–':(i.delta>0?'+':'')+i.delta)+'</td>'+
+  '<td class="num">'+(i.rating==null?'–':i.rating.toFixed(1))+'</td></tr>'});
+ document.getElementById('rows').innerHTML=h||'<tr><td colspan="7" class="mute">Belum ada produk yang cocok. Matikan filter kata kunci atau tunggu pembaruan berikutnya.</td></tr>';
+}
+
+/* kartu top 3 miring mengikuti kursor */
+var pd=document.getElementById('podium');
+pd.addEventListener('mousemove',function(e){
+ var c=e.target.closest('.card');if(!c)return;
+ var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+ c.style.setProperty('--ry',(x*16).toFixed(1)+'deg');c.style.setProperty('--rx',(-y*16).toFixed(1)+'deg');
+});
+pd.addEventListener('mouseout',function(e){var c=e.target.closest('.card');if(c){c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')}});
+
+['kw','src','only'].forEach(function(id){document.getElementById(id).addEventListener('input',draw)});
+load();setInterval(load,10000);
+</script>
+</body>
+</html>
