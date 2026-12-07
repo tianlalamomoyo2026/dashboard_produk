@@ -33,11 +33,12 @@ input[type=text]{flex:1;min-width:240px}
 input[type=checkbox]{accent-color:var(--teal);width:18px;height:18px;vertical-align:-3px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
-/* kartu top 3 (tampilan sama, garis dan bayangan dibuat sedikit lebih gelap agar tetap terlihat di latar gelap) */
+/* kartu top 3 */
 .ext{box-shadow:1px 1px 0 var(--edge),2px 2px 0 var(--edge),3px 3px 0 var(--edge),4px 4px 0 var(--edge),5px 5px 0 var(--edge),6px 6px 0 var(--edge),7px 7px 0 var(--edge),8px 8px 0 var(--edge)}
 .podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;margin-bottom:34px;perspective:900px}
 .card{position:relative;display:block;text-decoration:none;border:2px solid var(--edge);border-radius:14px;padding:16px 16px 14px;background:var(--c);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s ease-out;color:#1a1d23;font-weight:400}
 .card .rk{font:400 3.2rem/1 "Archivo Black",Impact,sans-serif;margin:0}
+.card .pic{display:block;width:100%;height:140px;object-fit:cover;background:#fff;border:2px solid var(--edge);border-radius:10px;margin:10px 0 0}
 .card .nm{font:800 1rem/1.5 Archivo,"Segoe UI",sans-serif;margin:6px 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:3em}
 .card .big{display:inline-block;background:#fff;border:2px solid var(--edge);border-radius:8px;padding:2px 10px;font:400 1.25rem/1.5 "Archivo Black",Impact,sans-serif;box-shadow:3px 3px 0 var(--edge)}
 .card .sm{margin-top:10px;font:600 .88rem/1.5 Archivo,"Segoe UI",sans-serif}
@@ -51,6 +52,8 @@ td{padding:13px 14px;background:var(--bg1);box-shadow:inset 0 1px 0 rgba(255,255
 td:first-child{border-radius:14px 0 0 14px;color:var(--mute);font-weight:700}
 td:last-child{border-radius:0 14px 14px 0}
 tr:hover td{transform:translateY(-3px);background:var(--hover);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 16px -10px rgba(0,0,0,.8)}
+.pc{display:flex;gap:16px;align-items:center}
+.th{display:block;flex:none;width:96px;height:96px;border-radius:14px;object-fit:cover;background:var(--field)}
 .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 th.num{text-align:right}
 .tag{display:inline-block;padding:2px 11px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:.82rem;font-weight:700}
@@ -92,6 +95,7 @@ th.num{text-align:right}
 var D={items:[],updated:null,interval:120,errors:[]};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function rp(n){return n==null?'–':'Rp'+Math.round(n).toLocaleString('id-ID')}
+function img(url,cls,hide){return url?'<img class="'+cls+'" src="'+esc(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="'+hide+'">':(cls==='th'?'<span class="th"></span>':'')}
 
 function load(){
  fetch('/api/data').then(function(r){return r.json()}).then(function(d){D=d;draw()})
@@ -114,14 +118,15 @@ function draw(){
  var cols=['var(--yellow)','var(--teal)','var(--pink)'],p='';
  list.slice(0,3).forEach(function(i,n){
   p+='<a class="card ext" style="--c:'+cols[n]+'" '+(i.link?'href="'+esc(i.link)+'" target="_blank" rel="noopener"':'')+'>'+
-   '<p class="rk">'+(n+1)+'</p><div class="nm">'+esc(i.name)+'</div>'+
+   '<p class="rk">'+(n+1)+'</p>'+img(i.image,'pic',"this.style.display='none'")+'<div class="nm">'+esc(i.name)+'</div>'+
    '<span class="big">'+(i.sold==null?'–':i.sold.toLocaleString('id-ID'))+' terjual</span>'+
    '<div class="sm">'+rp(i.price)+(i.delta>0?', naik +'+i.delta:'')+'</div></a>'});
  document.getElementById('podium').innerHTML=p;
 
  var h='';
  list.slice(0,60).forEach(function(i,n){
-  h+='<tr><td>'+(n+1)+'</td><td>'+(i.link?'<a href="'+esc(i.link)+'" target="_blank" rel="noopener">'+esc(i.name)+'</a>':esc(i.name))+'</td>'+
+  var nm=i.link?'<a href="'+esc(i.link)+'" target="_blank" rel="noopener">'+esc(i.name)+'</a>':esc(i.name);
+  h+='<tr><td>'+(n+1)+'</td><td><div class="pc">'+img(i.image,'th',"this.style.visibility='hidden'")+'<span>'+nm+'</span></div></td>'+
   '<td><span class="tag'+(i.src==='flash'?' f':'')+'">'+(i.src==='flash'?'Flash sale':'Trending')+'</span></td><td class="num">'+rp(i.price)+'</td>'+
   '<td class="num">'+(i.sold==null?'–':i.sold.toLocaleString('id-ID'))+'</td>'+
   '<td class="num '+(i.delta>0?'up':'mute')+'">'+(i.delta==null?'–':(i.delta>0?'+':'')+i.delta)+'</td>'+

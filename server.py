@@ -59,6 +59,22 @@ def num(v):
         return None
 
 
+def img_url(r):
+    """Ambil gambar produk. Nama kolom belum dipastikan, jadi coba beberapa kemungkinan."""
+    v = pick(r, ["image", "image_url", "thumbnail", "cover", "images", "pictures", "pic"])
+    if isinstance(v, list) and v:
+        v = v[0]
+    if isinstance(v, dict):
+        v = pick(v, ["url", "src", "image"])
+    if not isinstance(v, str):
+        return None
+    if v.startswith("//"):
+        return "https:" + v
+    if v.startswith("http"):
+        return v
+    return "https://down-id.img.susercontent.com/file/" + v  # hash gambar Shopee (belum diverifikasi)
+
+
 def norm(r, src):
     name = pick(r, ["name", "title"])
     if not name:
@@ -74,6 +90,7 @@ def norm(r, src):
         "rating": num(pick(r, ["rating", "rating_average", "item_rating"])),
         "discount": pick(r, ["discount", "discount_percent"]),
         "link": pick(r, ["link", "url"]),
+        "image": img_url(r),
     }
 
 
