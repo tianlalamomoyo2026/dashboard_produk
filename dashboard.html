@@ -27,11 +27,31 @@ h1{margin:0 0 6px;font:800 clamp(2.2rem,6.5vw,3.8rem)/1.02 "Bricolage Grotesque"
 a{color:var(--accent);font-weight:600}
 
 /* filter */
-.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:30px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}
 input[type=text],select{font:inherit;color:var(--ink);background:var(--field);border:0;border-radius:999px;padding:11px 18px;box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.08)}
-input[type=text]{flex:1;min-width:240px}
+#kw{flex:1;min-width:240px}
 input[type=checkbox]{accent-color:var(--teal);width:18px;height:18px;vertical-align:-3px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* pemilih kata kunci (chip) */
+#kw-wrap{margin-bottom:30px;padding:14px 20px}
+#kw-wrap>summary{cursor:pointer;font-weight:700;list-style:none}
+#kw-wrap>summary::-webkit-details-marker{display:none}
+#kw-wrap>summary::before{content:"▸ ";color:var(--accent)}
+#kw-wrap[open]>summary::before{content:"▾ "}
+#kw-picker{margin-top:14px}
+#kw-picker .kw-top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+#kw-picker .kw-top input{flex:1;min-width:180px;padding:8px 14px;font-size:.9rem}
+#kw-picker button{font:inherit;font-size:.82rem;font-weight:600;padding:7px 14px;border-radius:999px;border:0;background:var(--field);color:var(--ink);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 4px rgba(0,0,0,.4)}
+#kw-picker button:hover{background:var(--hover)}
+#kw-picker .kw-count{font-size:.82rem;color:var(--mute)}
+#kw-picker .kw-scroll{max-height:280px;overflow-y:auto;padding-right:6px}
+#kw-picker .kw-group{margin-bottom:12px}
+#kw-picker .kw-group>b{display:block;font-size:.8rem;margin-bottom:4px;color:var(--mute)}
+#kw-picker .kw-chip{display:inline-block;margin:3px 4px 3px 0;padding:5px 13px;border-radius:999px;font-size:.85rem;cursor:pointer;user-select:none;background:var(--field);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+#kw-picker .kw-chip:hover{background:var(--hover)}
+#kw-picker .kw-chip.on{background:var(--yellow);color:#1a1d23;font-weight:700}
+#kw-picker .kw-hide{display:none}
 
 /* kartu top 3 */
 .ext{box-shadow:1px 1px 0 var(--edge),2px 2px 0 var(--edge),3px 3px 0 var(--edge),4px 4px 0 var(--edge),5px 5px 0 var(--edge),6px 6px 0 var(--edge),7px 7px 0 var(--edge),8px 8px 0 var(--edge)}
@@ -75,10 +95,27 @@ th.num{text-align:right}
 </div>
 
 <div class="bar">
- <input type="text" id="kw" aria-label="Kata kunci" value="3d print, holder, stand, gantungan, keychain, miniatur, figure, organizer, pot, vas, lampu, cetakan, custom, name tag, hanger, rak, case">
+ <input type="text" id="kw" aria-label="Kata kunci" placeholder="Ketik kata kunci, pisahkan dengan koma" value="3d print, holder, stand, gantungan, keychain, miniatur, figure, organizer, pot, vas, lampu, cetakan, custom, name tag, hanger, rak, case">
  <select id="src" aria-label="Sumber"><option value="all">Semua sumber</option><option value="trending">Trending</option><option value="flash">Flash sale</option></select>
  <label><input type="checkbox" id="only" checked> Hanya yang cocok kata kunci</label>
 </div>
+
+<!-- PEMILIH KATA KUNCI (chip). Terhubung dua arah dengan input #kw di atas -->
+<details class="panel" id="kw-wrap">
+ <summary>Pilih kata kunci cepat <span class="mute" id="kw-sum"></span></summary>
+ <div id="kw-picker">
+  <div class="kw-top">
+   <input id="kw-search" type="text" placeholder="Cari di daftar kata kunci...">
+   <button type="button" id="kw-all">Pilih semua (yang tampil)</button>
+   <button type="button" id="kw-clear">Hapus semua</button>
+   <span class="kw-count" id="kw-count">0 dipilih</span>
+  </div>
+  <div class="kw-top">
+   <input id="kw-custom" type="text" placeholder="Kata kunci lain, lalu tekan Enter">
+  </div>
+  <div class="kw-scroll" id="kw-list"></div>
+ </div>
+</details>
 
 <div class="podium" id="podium"></div>
 
@@ -145,6 +182,160 @@ pd.addEventListener('mouseout',function(e){var c=e.target.closest('.card');if(c)
 
 ['kw','src','only'].forEach(function(id){document.getElementById(id).addEventListener('input',draw)});
 load();setInterval(load,10000);
+</script>
+
+<!-- PEMILIH KATA KUNCI: sinkron dua arah dengan input #kw (ketik manual tetap jalan) -->
+<script>
+(function () {
+  var GROUPS = {
+    "Umum 3D print": ["3d print","cetak 3d","3d printed","hasil printer 3d","custom 3d","lithophane","pla","petg"],
+    "Aksesoris HP & gadget": ["holder hp","phone stand","stand hp","dudukan hp","stand tablet","stand laptop","cable organizer","cable holder","headset stand","airpods case","tempat earphone","charger stand","holder mobil","holder remote"],
+    "Gantungan & merchandise": ["gantungan kunci","keychain","name tag","gantungan nama","gantungan tas","magnet kulkas","pin","stempel","logo custom","custom nama","bookmark","pembatas buku"],
+    "Dekorasi & miniatur": ["miniatur","figure","patung","hiasan meja","hiasan dinding","pajangan","lampu tidur","lampu hias","lampu meja","pigura","jam dinding","dekorasi kamar","diorama","papan nama meja","topper kue"],
+    "Organizer & rak": ["organizer","rak","rak dinding","rak sepatu","tempat pensil","tempat kartu","tempat kunci","tempat sikat gigi","tempat sabun","tempat remote","hook","gantungan baju","gantungan topi","tempat kabel","tray","kotak penyimpanan"],
+    "Dapur & rumah tangga": ["cetakan kue","cookie cutter","cetakan coklat","tempat sendok","penjepit","klip kantong","penahan pintu","tutup botol","handle","knob","pegangan"],
+    "Mainan & hobi": ["action figure","mainan anak","puzzle","model kit","chess","catur","dadu","miniatur game","tabletop","cosplay","props","robot","kendaraan mini","fidget","fidget toy"],
+    "Otomotif & motor": ["aksesoris motor","holder motor","emblem","emblem mobil","cover","dudukan plat","gantungan mobil","tutup pentil"],
+    "Tanaman & taman": ["pot","pot mini","pot kaktus","pot tanaman","vas","vas bunga","tempat tanaman","label tanaman","penyangga tanaman"],
+    "Spare part & klip": ["spare part","klip","bracket","penyangga","dudukan","kancing","engsel","adapter","connector","gear","roda","penutup","cover lubang"],
+    "Hadiah & souvenir": ["hadiah custom","souvenir","kado","hampers","hadiah ulang tahun","hadiah wisuda","hadiah pernikahan","cinderamata","trofi","plakat"],
+    "Kantor & sekolah": ["tempat alat tulis","stand buku","penyangga buku","penahan kertas","pembatas meja","tempat name card","tempat stapler","stand nama"],
+    "Hewan & anak": ["mainan kucing","tempat makan hewan","tempat snack hewan","mainan edukasi","huruf angka","alphabet","mainan bayi","gigitan bayi"]
+  };
+
+  var oldInput = document.getElementById("kw"); // input ketik manual (TETAP tampil)
+  var selected = new Set();
+  var chips = new Map();       // kata -> elemen chip
+  var customWords = new Set(); // kata yang bukan dari daftar bawaan
+  var syncing = false;
+  var CUSTOM_KEY = "radar_kata_tambahan";
+  var listEl = document.getElementById("kw-list");
+  var countEl = document.getElementById("kw-count");
+  var sumEl = document.getElementById("kw-sum");
+
+  function updateCount() {
+    countEl.textContent = selected.size + " dipilih";
+    sumEl.textContent = "(" + selected.size + " dipilih)";
+  }
+
+  // chip -> input
+  function syncToInput() {
+    updateCount();
+    syncing = true;
+    oldInput.value = Array.from(selected).join(", ");
+    oldInput.dispatchEvent(new Event("input", { bubbles: true }));
+    syncing = false;
+  }
+
+  function setChip(word, on) {
+    if (on) selected.add(word); else selected.delete(word);
+    var c = chips.get(word);
+    if (c) c.classList.toggle("on", on);
+  }
+
+  function makeChip(word, parent) {
+    var c = document.createElement("span");
+    c.className = "kw-chip";
+    c.textContent = word;
+    c.onclick = function () { readFromInput(true); setChip(word, !selected.has(word)); syncToInput(); };
+    parent.appendChild(c);
+    chips.set(word, c);
+    return c;
+  }
+
+  // daftar chip per grup
+  Object.keys(GROUPS).forEach(function (name) {
+    var g = document.createElement("div");
+    g.className = "kw-group";
+    g.innerHTML = "<b>" + name + "</b>";
+    GROUPS[name].forEach(function (w) { if (!chips.has(w)) makeChip(w, g); });
+    listEl.appendChild(g);
+  });
+
+  // grup kata kunci tambahan (yang diketik sendiri)
+  var customGroup = document.createElement("div");
+  customGroup.className = "kw-group kw-hide";
+  customGroup.innerHTML = "<b>Kata kunci tambahan (ketikan sendiri)</b>";
+  listEl.insertBefore(customGroup, listEl.firstChild);
+
+  function addCustom(w) {
+    if (chips.has(w)) return;
+    customWords.add(w);
+    makeChip(w, customGroup);
+    customGroup.classList.remove("kw-hide");
+    saveCustom();
+  }
+
+  function saveCustom() {
+    try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(Array.from(customWords))); } catch (err) {}
+  }
+
+  // input -> chip (dipanggil saat awal & tiap kali user mengetik di input manual)
+  // create=true: kata baru di input dibuatkan chip. Chip yang tidak dipilih TIDAK dihapus.
+  function readFromInput(create) {
+    var words = oldInput.value.split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+    if (create) words.forEach(addCustom);
+    selected.clear();
+    chips.forEach(function (c) { c.classList.remove("on"); });
+    words.forEach(function (w) {
+      if (chips.has(w)) { selected.add(w); chips.get(w).classList.add("on"); }
+    });
+    updateCount();
+  }
+
+  // ingat pilihan & daftar chip tambahan walau halaman di-reload / ditutup
+  var STORE_KEY = "radar_kata_kunci";
+  try {
+    var savedCustom = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "[]");
+    savedCustom.forEach(function (w) { addCustom(String(w).toLowerCase()); });
+    var saved = localStorage.getItem(STORE_KEY);
+    if (saved !== null) oldInput.value = saved;
+  } catch (err) {}
+
+  oldInput.addEventListener("input", function () {
+    if (!syncing) readFromInput(false);
+    try { localStorage.setItem(STORE_KEY, oldInput.value); } catch (err) {}
+  });
+  // selesai ngetik (Enter / klik di luar): kata baru dijadikan chip
+  oldInput.addEventListener("change", function () {
+    if (!syncing) readFromInput(true);
+  });
+  readFromInput(true);
+
+  // tambah kata kunci lewat kolom "Kata kunci lain"
+  document.getElementById("kw-custom").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    var w = e.target.value.trim().toLowerCase();
+    if (!w) return;
+    readFromInput(true);
+    addCustom(w);
+    setChip(w, true);
+    e.target.value = "";
+    syncToInput();
+  });
+
+  // cari di daftar chip
+  document.getElementById("kw-search").addEventListener("input", function (e) {
+    var q = e.target.value.trim().toLowerCase();
+    chips.forEach(function (c, w) { c.classList.toggle("kw-hide", !!q && w.indexOf(q) === -1); });
+    listEl.querySelectorAll(".kw-group").forEach(function (g) {
+      g.classList.toggle("kw-hide", !g.querySelectorAll(".kw-chip:not(.kw-hide)").length);
+    });
+  });
+
+  document.getElementById("kw-all").onclick = function () {
+    readFromInput(true);
+    chips.forEach(function (c, w) { if (!c.classList.contains("kw-hide")) setChip(w, true); });
+    syncToInput();
+  };
+  document.getElementById("kw-clear").onclick = function () {
+    Array.from(selected).forEach(function (w) { setChip(w, false); });
+    syncToInput();
+  };
+
+  window.getKeywords = function () { return Array.from(selected); };
+})();
 </script>
 </body>
 </html>
