@@ -2,10 +2,17 @@
 Mengambil data dari omkarcloud/shopee-scraper (python run.py, port 8000),
 menyimpan snapshot, menghitung selisih penjualan, dan menyajikan dashboard.
 
+Struktur:
+  server.py        server + pengolah data
+  dashboard.html   kerangka halaman
+  static/css/      gaya tampilan
+  static/js/       logika dashboard dan pemilih kata kunci
+  static/img/      gambar (hero.jpg)
+
 Jalankan:  python server.py      lalu buka http://localhost:8080
 Opsi (env): SCRAPER_URL, COUNTRY, INTERVAL (detik), PORT
 """
-import json, os, threading, time, urllib.request
+import json, mimetypes, os, threading, time, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 SCRAPER = os.environ.get("SCRAPER_URL", "http://localhost:8000")
@@ -13,12 +20,14 @@ COUNTRY = os.environ.get("COUNTRY", "id")
 INTERVAL = int(os.environ.get("INTERVAL", "120"))
 PORT = int(os.environ.get("PORT", "8080"))
 HERE = os.path.dirname(os.path.abspath(__file__))
+STATIC = os.path.join(HERE, "static")
 ENDPOINTS = {"trending": "/products/trending", "flash": "/deals/flash-sale"}
 
 lock = threading.Lock()
 state = {"items": {}, "updated": None, "errors": [], "raw": {}}
 
 
+# ---------- pengambilan & normalisasi data ----------
 def fetch(path):
     url = f"{SCRAPER}{path}?country={COUNTRY}"
     with urllib.request.urlopen(url, timeout=90) as r:
@@ -126,19 +135,37 @@ def loop():
         time.sleep(INTERVAL)
 
 
+# ---------- server web ----------
 class H(BaseHTTPRequestHandler):
-    def send(self, body, ctype="application/json"):
-        b = body.encode("utf-8")
+    def send(self, body, ctype="application/json", cache=None):
+        b = body if isinstance(body, bytes) else body.encode("utf-8")
         self.send_response(200)
-        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Content-Type", ctype if "image" in ctype else ctype + "; charset=utf-8")
         self.send_header("Content-Length", str(len(b)))
+        if cache:
+            self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(b)
+
+    def not_found(self):
+        self.send_response(404)
+        self.end_headers()
+
+    def serve_static(self, path):
+        """Sajikan file di folder static/ (dengan penjagaan agar tidak keluar folder)."""
+        full = os.path.realpath(os.path.join(STATIC, path.split("?")[0][len("/static/"):]))
+        if not full.startswith(os.path.realpath(STATIC) + os.sep) or not os.path.isfile(full):
+            return self.not_found()
+        ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
+        with open(full, "rb") as f:
+            self.send(f.read(), ctype, cache="no-cache")
 
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             with open(os.path.join(HERE, "dashboard.html"), encoding="utf-8") as f:
                 return self.send(f.read(), "text/html")
+        if self.path.startswith("/static/"):
+            return self.serve_static(self.path)
         with lock:
             if self.path.startswith("/api/data"):
                 items = [{k: v for k, v in i.items() if k != "hist"} for i in state["items"].values()]
@@ -146,8 +173,7 @@ class H(BaseHTTPRequestHandler):
                                              "errors": state["errors"], "items": items}))
             if self.path.startswith("/api/raw"):
                 return self.send(json.dumps(state["raw"], indent=2, ensure_ascii=False))
-        self.send_response(404)
-        self.end_headers()
+        self.not_found()
 
     def log_message(self, *a):
         pass
